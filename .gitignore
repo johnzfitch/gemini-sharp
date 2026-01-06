@@ -57,3 +57,4 @@ patch_output.log
 .genkit
 dist-standalone/
 dist-single/
+.gemini-clipboard/
