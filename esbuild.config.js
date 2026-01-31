@@ -23,6 +23,26 @@ const __dirname = path.dirname(__filename);
 const require = createRequire(import.meta.url);
 const pkg = require(path.resolve(__dirname, 'package.json'));
 
+// Build profiles: xtreme (default) = maximum optimization, dev = sourcemaps + no minify
+const isXtreme = process.env.BUILD_PROFILE !== 'dev';
+const sourcemap = process.env.BUILD_SOURCEMAP === '1';
+
+const optimizations = isXtreme
+  ? {
+      minify: true,
+      minifyWhitespace: true,
+      minifyIdentifiers: true,
+      minifySyntax: true,
+      treeShaking: true,
+      legalComments: 'none',
+      keepNames: false,
+      drop: ['console', 'debugger'],
+    }
+  : {
+      minify: false,
+      sourcemap: true,
+    };
+
 function createWasmPlugins() {
   const wasmBinaryPlugin = {
     name: 'wasm-binary',
@@ -71,6 +91,8 @@ const baseConfig = {
   external,
   loader: { '.node': 'file' },
   write: true,
+  ...optimizations,
+  sourcemap,
 };
 
 const cliConfig = {
