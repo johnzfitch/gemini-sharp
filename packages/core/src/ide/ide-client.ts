@@ -839,7 +839,29 @@ export class IdeClient {
 }
 
 export function getIdeServerHost() {
-  const isInContainer =
-    fs.existsSync('/.dockerenv') || fs.existsSync('/run/.containerenv');
-  return isInContainer ? 'host.docker.internal' : '127.0.0.1';
+  let host = '127.0.0.1';
+  if (isInContainer()) {
+    // when ssh-connection (e.g. remote-ssh) or devcontainer setup:
+    // --> host must be '127.0.0.1' to have cli companion working
+    if (!isSshConnected() && !isDevContainer()) {
+      host = 'host.docker.internal';
+    }
+  }
+  logger.debug(`[getIdeServerHost] Mapping IdeServerHost to '${host}'`);
+  return host;
+}
+
+function isInContainer() {
+  return fs.existsSync('/.dockerenv') || fs.existsSync('/run/.containerenv');
+}
+
+function isSshConnected() {
+  return !!process.env['SSH_CONNECTION'];
+}
+
+function isDevContainer() {
+  return !!(
+    process.env['VSCODE_REMOTE_CONTAINERS_SESSION'] ||
+    process.env['REMOTE_CONTAINERS']
+  );
 }
