@@ -305,7 +305,8 @@ describe('clipboardUtils', () => {
     });
 
     it('should return null if tool is not yet detected', async () => {
-      // Don't prime the tool
+      // Don't prime the tool - ensure no XDG_SESSION_TYPE so tool detection returns null
+      delete process.env['XDG_SESSION_TYPE'];
       const result = await clipboardUtils.saveClipboardImage(mockTargetDir);
       expect(result).toBe(null);
       expect(spawn).not.toHaveBeenCalled();

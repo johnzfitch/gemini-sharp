@@ -700,9 +700,10 @@ describe('loadCliConfig', () => {
     const argv = await parseArguments(createTestMergedSettings());
     const settings = createTestMergedSettings();
     const config = await loadCliConfig(settings, 'test-session', argv);
-    expect(config.getFileFilteringRespectGitIgnore()).toBe(
-      DEFAULT_FILE_FILTERING_OPTIONS.respectGitIgnore,
-    );
+    // Note: Settings schema defaults take precedence over core DEFAULT_FILE_FILTERING_OPTIONS.
+    // The schema has respectGitIgnore: false (opt-in for gitignore filtering).
+    // This differs from DEFAULT_FILE_FILTERING_OPTIONS.respectGitIgnore which is true.
+    expect(config.getFileFilteringRespectGitIgnore()).toBe(false);
     expect(config.getFileFilteringRespectGeminiIgnore()).toBe(
       DEFAULT_FILE_FILTERING_OPTIONS.respectGeminiIgnore,
     );
@@ -786,8 +787,9 @@ describe('Hierarchical Memory Loading (config.ts) - Placeholder Suite', () => {
       expect.any(ExtensionManager),
       true,
       'tree',
+      // Note: Memory loading uses DEFAULT_MEMORY_FILE_FILTERING_OPTIONS which has respectGitIgnore: false
       expect.objectContaining({
-        respectGitIgnore: true,
+        respectGitIgnore: false,
         respectGeminiIgnore: true,
       }),
       200, // maxDirs
@@ -815,8 +817,9 @@ describe('Hierarchical Memory Loading (config.ts) - Placeholder Suite', () => {
       expect.any(ExtensionManager),
       true,
       'tree',
+      // Memory loading uses DEFAULT_MEMORY_FILE_FILTERING_OPTIONS (respectGitIgnore: false)
       expect.objectContaining({
-        respectGitIgnore: true,
+        respectGitIgnore: false,
         respectGeminiIgnore: true,
       }),
       200,
@@ -843,8 +846,9 @@ describe('Hierarchical Memory Loading (config.ts) - Placeholder Suite', () => {
       expect.any(ExtensionManager),
       true,
       'tree',
+      // Memory loading uses DEFAULT_MEMORY_FILE_FILTERING_OPTIONS (respectGitIgnore: false)
       expect.objectContaining({
-        respectGitIgnore: true,
+        respectGitIgnore: false,
         respectGeminiIgnore: true,
       }),
       200,

@@ -16,6 +16,7 @@ import { DefaultLight } from './default-light.js';
 import { DefaultDark } from './default.js';
 import { ShadesOfPurple } from './shades-of-purple.js';
 import { XCode } from './xcode.js';
+import { GoghThemes } from './gogh-themes.js';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import type { Theme, ThemeType } from './theme.js';
@@ -59,6 +60,8 @@ class ThemeManager {
       XCode,
       ANSI,
       ANSILight,
+      // Gogh themes (31 popular color schemes from https://github.com/Gogh-Co/Gogh)
+      ...GoghThemes,
     ];
     this.activeTheme = DEFAULT_THEME;
   }

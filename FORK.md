@@ -60,6 +60,20 @@ npm run bundle
 npm run bundle:dev
 ```
 
+## <img src="icons/palette.png" width="24" height="24"> Gogh Themes
+
+This fork bundles all **362** [Gogh](https://github.com/Gogh-Co/Gogh) color
+schemes. Use `/theme` in Gemini CLI to browse and switch themes.
+
+All Gogh themes are prefixed with `gogh-` (e.g., `gogh-catppuccin-mocha`,
+`gogh-dracula`, `gogh-nord`, `gogh-tokyo-night`).
+
+To regenerate themes from source:
+
+```bash
+npm run generate:gogh-themes
+```
+
 ## <img src="icons/gear.png" width="24" height="24"> Patch System
 
 Privacy settings are maintained via an idempotent patch system:
@@ -73,6 +87,7 @@ npm run patches:apply -- --dry-run
 ```
 
 Patches in `patches/` directory:
+
 - `privacy-settings.js` - Ensures privacy settings with `false` defaults
 - `branding.js` - Ensures `gsharp` and `gemini-sharp` bin aliases
 
