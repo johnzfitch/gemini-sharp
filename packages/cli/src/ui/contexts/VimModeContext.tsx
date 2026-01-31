@@ -34,24 +34,26 @@ export const VimModeProvider = ({
 }) => {
   const initialVimEnabled = settings.merged.general?.vimMode ?? false;
   const [vimEnabled, setVimEnabled] = useState(initialVimEnabled);
-  const [vimMode, setVimMode] = useState<VimMode>('INSERT');
+  const [vimMode, setVimMode] = useState<VimMode>(
+    initialVimEnabled ? 'NORMAL' : 'INSERT',
+  );
 
   useEffect(() => {
     // Initialize vimEnabled from settings on mount
     const enabled = settings.merged.general?.vimMode ?? false;
     setVimEnabled(enabled);
-    // When vim mode is enabled, start in INSERT mode
+    // When vim mode is enabled, always start in NORMAL mode
     if (enabled) {
-      setVimMode('INSERT');
+      setVimMode('NORMAL');
     }
   }, [settings.merged.general?.vimMode]);
 
   const toggleVimEnabled = useCallback(async () => {
     const newValue = !vimEnabled;
     setVimEnabled(newValue);
-    // When enabling vim mode, start in INSERT mode
+    // When enabling vim mode, start in NORMAL mode
     if (newValue) {
-      setVimMode('INSERT');
+      setVimMode('NORMAL');
     }
     settings.setValue(SettingScope.User, 'general.vimMode', newValue);
     return newValue;

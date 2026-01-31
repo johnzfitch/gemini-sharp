@@ -14,7 +14,7 @@ import {
   type Mocked,
   type Mock,
 } from 'vitest';
-import { IdeClient, IDEConnectionStatus } from './ide-client.js';
+import { IdeClient, IDEConnectionStatus, getIdeServerHost } from './ide-client.js';
 import * as fs from 'node:fs';
 import { getIdeProcessInfo } from './process-utils.js';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';

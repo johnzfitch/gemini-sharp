@@ -66,7 +66,7 @@ type VimAction =
   | { type: 'ESCAPE_TO_NORMAL' };
 
 const initialVimState: VimState = {
-  mode: 'INSERT',
+  mode: 'NORMAL',
   count: 0,
   pendingOperator: null,
   lastCommand: null,
@@ -293,7 +293,9 @@ export function useVim(buffer: TextBuffer, onSubmit?: (value: string) => void) {
         return true; // Handled by vim (even if no onSubmit callback)
       }
 
-      return buffer.handleInput(normalizedKey);
+      // useKeypress already provides the correct format for TextBuffer
+      buffer.handleInput(normalizedKey);
+      return true; // Handled by vim
     },
     [buffer, dispatch, updateMode, onSubmit],
   );
@@ -751,9 +753,7 @@ export function useVim(buffer: TextBuffer, onSubmit?: (value: string) => void) {
 
             // Unknown command, clear count and pending states
             dispatch({ type: 'CLEAR_PENDING_STATES' });
-
-            // Not handled by vim so allow other handlers to process it.
-            return false;
+            return true; // Still handled by vim to prevent other handlers
           }
         }
       }

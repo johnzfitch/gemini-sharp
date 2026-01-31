@@ -838,7 +838,7 @@ export class IdeClient {
   }
 }
 
-function getIdeServerHost() {
+export function getIdeServerHost() {
   const isInContainer =
     fs.existsSync('/.dockerenv') || fs.existsSync('/run/.containerenv');
   return isInContainer ? 'host.docker.internal' : '127.0.0.1';
