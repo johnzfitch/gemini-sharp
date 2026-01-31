@@ -517,7 +517,20 @@ describe('Server Config (config.ts)', () => {
       });
     });
 
-    it('should enable preview features for Google auth when remote flag is true', async () => {
+    it('should not fetch experiments when enableRemoteExperiments is false (privacy default)', async () => {
+      vi.mocked(getCodeAssistServer).mockReturnValue({} as CodeAssistServer);
+      const config = new Config({
+        ...baseParams,
+        previewFeatures: undefined,
+        // enableRemoteExperiments defaults to false
+      });
+      await config.refreshAuth(AuthType.LOGIN_WITH_GOOGLE);
+      // Experiments should NOT be fetched due to privacy settings
+      expect(getExperiments).not.toHaveBeenCalled();
+      expect(config.getPreviewFeatures()).toBe(undefined);
+    });
+
+    it('should enable preview features for Google auth when remote flag is true and experiments enabled', async () => {
       // Override the default mock for this specific test
       vi.mocked(getCodeAssistServer).mockReturnValue({} as CodeAssistServer); // Simulate Google auth by returning a truthy value
       vi.mocked(getExperiments).mockResolvedValue({
@@ -526,7 +539,11 @@ describe('Server Config (config.ts)', () => {
         },
         experimentIds: [],
       });
-      const config = new Config({ ...baseParams, previewFeatures: undefined });
+      const config = new Config({
+        ...baseParams,
+        previewFeatures: undefined,
+        enableRemoteExperiments: true, // Must enable to test experiment behavior
+      });
       await config.refreshAuth(AuthType.LOGIN_WITH_GOOGLE);
       expect(config.getPreviewFeatures()).toBe(true);
     });
@@ -540,7 +557,11 @@ describe('Server Config (config.ts)', () => {
         },
         experimentIds: [],
       });
-      const config = new Config({ ...baseParams, previewFeatures: undefined });
+      const config = new Config({
+        ...baseParams,
+        previewFeatures: undefined,
+        enableRemoteExperiments: true,
+      });
       await config.refreshAuth(AuthType.LOGIN_WITH_GOOGLE);
       expect(config.getPreviewFeatures()).toBe(undefined);
     });
@@ -548,7 +569,11 @@ describe('Server Config (config.ts)', () => {
     it('should disable preview features for Google auth when remote flag is missing', async () => {
       // Override the default mock for getCodeAssistServer, the getExperiments mock is already correct
       vi.mocked(getCodeAssistServer).mockReturnValue({} as CodeAssistServer);
-      const config = new Config({ ...baseParams, previewFeatures: undefined });
+      const config = new Config({
+        ...baseParams,
+        previewFeatures: undefined,
+        enableRemoteExperiments: true,
+      });
       await config.refreshAuth(AuthType.LOGIN_WITH_GOOGLE);
       expect(config.getPreviewFeatures()).toBe(undefined);
     });
@@ -752,25 +777,48 @@ describe('Server Config (config.ts)', () => {
   });
 
   describe('Usage Statistics', () => {
-    it('defaults usage statistics to enabled if not specified', () => {
+    it('defaults usage statistics to disabled when enableCodeAssistTelemetry is false (privacy default)', () => {
       const config = new Config({
         ...baseParams,
         usageStatisticsEnabled: undefined,
+        // enableCodeAssistTelemetry defaults to false for privacy
+      });
+
+      // Privacy-first: getUsageStatisticsEnabled() returns false when telemetry is disabled
+      expect(config.getUsageStatisticsEnabled()).toBe(false);
+    });
+
+    it('defaults usage statistics to enabled when enableCodeAssistTelemetry is true', () => {
+      const config = new Config({
+        ...baseParams,
+        usageStatisticsEnabled: undefined,
+        enableCodeAssistTelemetry: true,
       });
 
       expect(config.getUsageStatisticsEnabled()).toBe(true);
     });
 
     it.each([{ enabled: true }, { enabled: false }])(
-      'sets usage statistics based on the provided value (enabled: $enabled)',
+      'sets usage statistics based on the provided value (enabled: $enabled) when telemetry is enabled',
       ({ enabled }) => {
         const config = new Config({
           ...baseParams,
           usageStatisticsEnabled: enabled,
+          enableCodeAssistTelemetry: true, // Must enable telemetry to test usageStatisticsEnabled
         });
         expect(config.getUsageStatisticsEnabled()).toBe(enabled);
       },
     );
+
+    it('returns false regardless of usageStatisticsEnabled when enableCodeAssistTelemetry is false', () => {
+      const config = new Config({
+        ...baseParams,
+        usageStatisticsEnabled: true,
+        enableCodeAssistTelemetry: false,
+      });
+      // Privacy takes precedence
+      expect(config.getUsageStatisticsEnabled()).toBe(false);
+    });
   });
 
   describe('Telemetry Settings', () => {

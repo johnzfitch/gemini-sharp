@@ -48,23 +48,33 @@ If you want to enable remote experiments or telemetry:
 3. **Usage Statistics** - Aggregate usage data collection. Set
    `usageStatisticsEnabled: false` to disable (not default).
 
-## <img src="icons/palette.png" width="24" height="24"> Theme Support
+## <img src="icons/wrench.png" width="24" height="24"> Build Profiles
 
-This fork includes 362 [Gogh](https://github.com/Gogh-Co/Gogh) color schemes
-converted for Gemini CLI. Popular themes included:
+This fork includes optimized build profiles:
 
-- gogh-dracula
-- gogh-nord
-- gogh-gruvbox-dark
-- gogh-tokyo-night
-- gogh-catppuccin-mocha
-- gogh-one-dark
-- gogh-solarized-dark
-- gogh-monokai-dark
-- gogh-rose-pine
-- gogh-tomorrow-night
+```bash
+# Production build (12MB, minified, no console/debugger)
+npm run bundle
 
-Use `/theme` in Gemini CLI to switch themes.
+# Development build (23MB + sourcemaps)
+npm run bundle:dev
+```
+
+## <img src="icons/gear.png" width="24" height="24"> Patch System
+
+Privacy settings are maintained via an idempotent patch system:
+
+```bash
+# Apply patches after upstream merge
+npm run patches:apply
+
+# Dry run (preview changes)
+npm run patches:apply -- --dry-run
+```
+
+Patches in `patches/` directory:
+- `privacy-settings.js` - Ensures privacy settings with `false` defaults
+- `branding.js` - Ensures `gsharp` and `gemini-sharp` bin aliases
 
 ## <img src="icons/settings.png" width="24" height="24"> Installation
 
