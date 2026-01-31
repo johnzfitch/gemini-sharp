@@ -377,8 +377,8 @@ export interface ConfigParameters {
   accessibility?: AccessibilitySettings;
   telemetry?: TelemetrySettings;
   usageStatisticsEnabled?: boolean;
-  disableRemoteExperiments?: boolean;
-  disableCodeAssistTelemetry?: boolean;
+  enableRemoteExperiments?: boolean;
+  enableCodeAssistTelemetry?: boolean;
   fileFiltering?: {
     respectGitIgnore?: boolean;
     respectGeminiIgnore?: boolean;
@@ -513,8 +513,8 @@ export class Config {
   private readonly accessibility: AccessibilitySettings;
   private readonly telemetrySettings: TelemetrySettings;
   private readonly usageStatisticsEnabled: boolean;
-  private readonly disableRemoteExperiments: boolean;
-  private readonly disableCodeAssistTelemetry: boolean;
+  private readonly enableRemoteExperiments: boolean;
+  private readonly enableCodeAssistTelemetry: boolean;
   private geminiClient!: GeminiClient;
   private baseLlmClient!: BaseLlmClient;
   private modelRouterService: ModelRouterService;
@@ -674,9 +674,9 @@ export class Config {
       useCliAuth: params.telemetry?.useCliAuth,
     };
     this.usageStatisticsEnabled = params.usageStatisticsEnabled ?? true;
-    this.disableRemoteExperiments = params.disableRemoteExperiments ?? false;
-    this.disableCodeAssistTelemetry =
-      params.disableCodeAssistTelemetry ?? false;
+    // Privacy settings default to false (opt-in for privacy protection)
+    this.enableRemoteExperiments = params.enableRemoteExperiments ?? false;
+    this.enableCodeAssistTelemetry = params.enableCodeAssistTelemetry ?? false;
 
     this.fileFiltering = {
       respectGitIgnore:
@@ -989,11 +989,13 @@ export class Config {
       await this.refreshUserQuota();
     }
 
-    // Privacy: Skip remote experiments if disabled by user
-    if (this.disableRemoteExperiments) {
+    // Privacy: Skip remote experiments unless explicitly enabled
+    if (!this.enableRemoteExperiments) {
       this.experiments = undefined;
       this.experimentsPromise = undefined;
-      debugLogger.debug('Remote experiments disabled by user preference');
+      debugLogger.debug(
+        'Remote experiments disabled (enableRemoteExperiments: false)',
+      );
     } else {
       this.experimentsPromise = getExperiments(codeAssistServer)
         .then((experiments) => {
@@ -1044,8 +1046,8 @@ export class Config {
   }
 
   async getExperimentsAsync(): Promise<Experiments | undefined> {
-    // Skip if user has disabled remote experiments
-    if (this.disableRemoteExperiments) {
+    // Skip unless user has enabled remote experiments
+    if (!this.enableRemoteExperiments) {
       return undefined;
     }
     if (this.experiments) {
@@ -1667,9 +1669,9 @@ export class Config {
   }
 
   getUsageStatisticsEnabled(): boolean {
-    // Also disable usage statistics if Code Assist telemetry is disabled
+    // Also disable usage statistics if Code Assist telemetry is not enabled
     // This prevents Clearcut logging even when using OAuth
-    if (this.disableCodeAssistTelemetry) {
+    if (!this.enableCodeAssistTelemetry) {
       return false;
     }
     return this.usageStatisticsEnabled;

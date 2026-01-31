@@ -666,24 +666,24 @@ const SETTINGS_SCHEMA = {
         description: 'Enable collection of usage statistics',
         showInDialog: false,
       },
-      disableRemoteExperiments: {
+      enableRemoteExperiments: {
         type: 'boolean',
-        label: 'Disable Remote Experiments',
+        label: 'Enable Remote Experiments',
         category: 'Privacy',
         requiresRestart: true,
         default: false,
         description:
-          'Disable fetching remote experiment flags from Google when using OAuth authentication. This prevents Google from remotely enabling/disabling features.',
+          'Enable fetching remote experiment flags from Google. When false, prevents Google from remotely enabling/disabling features.',
         showInDialog: false,
       },
-      disableCodeAssistTelemetry: {
+      enableCodeAssistTelemetry: {
         type: 'boolean',
-        label: 'Disable Code Assist Telemetry',
+        label: 'Enable Code Assist Telemetry',
         category: 'Privacy',
         requiresRestart: true,
         default: false,
         description:
-          'Disable Clearcut telemetry logging when using OAuth authentication. This prevents usage data from being sent to Google even with OAuth.',
+          'Enable Clearcut telemetry logging when using OAuth authentication. When false, prevents usage data from being sent to play.googleapis.com.',
         showInDialog: false,
       },
     },
@@ -764,7 +764,7 @@ const SETTINGS_SCHEMA = {
         label: 'Skip Next Speaker Check',
         category: 'Model',
         requiresRestart: false,
-        default: true,
+        default: false,
         description: 'Skip the next speaker check.',
         showInDialog: true,
       },
@@ -927,7 +927,7 @@ const SETTINGS_SCHEMA = {
             label: 'Respect .gitignore',
             category: 'Context',
             requiresRestart: true,
-            default: true,
+            default: false,
             description: 'Respect .gitignore files when searching.',
             showInDialog: true,
           },

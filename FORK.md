@@ -11,42 +11,42 @@ systems.
 
 ### New Privacy Settings
 
-| Setting                                                                                | Purpose                                                                        |
-| -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| <img src="icons/eye.png" width="16" height="16"> `privacy.disableRemoteExperiments`    | Prevents Google from remotely enabling/disabling features via experiment flags |
-| <img src="icons/lock.png" width="16" height="16"> `privacy.disableCodeAssistTelemetry` | Disables Clearcut telemetry logging when using OAuth authentication            |
+| Setting                                                                               | Default | Purpose                                                               |
+| ------------------------------------------------------------------------------------- | ------- | --------------------------------------------------------------------- |
+| <img src="icons/eye.png" width="16" height="16"> `privacy.enableRemoteExperiments`    | `false` | When false, prevents Google from remotely enabling/disabling features |
+| <img src="icons/lock.png" width="16" height="16"> `privacy.enableCodeAssistTelemetry` | `false` | When false, disables Clearcut telemetry logging when using OAuth      |
 
-### Configuration
+### Privacy by Default
 
-Add to `~/.gemini/settings.json`:
+This fork defaults both settings to `false` for maximum privacy. No
+configuration needed - privacy is protected out of the box.
+
+### Optional: Enabling Google Features
+
+If you want to enable remote experiments or telemetry:
 
 ```json
 {
   "privacy": {
-    "usageStatisticsEnabled": false,
-    "disableRemoteExperiments": true,
-    "disableCodeAssistTelemetry": true
-  },
-  "telemetry": {
-    "enabled": false,
-    "logPrompts": false,
-    "useCollector": false
+    "usageStatisticsEnabled": true,
+    "enableRemoteExperiments": true,
+    "enableCodeAssistTelemetry": true
   }
 }
 ```
 
-### What This Protects Against
+### What This Protects Against (by default)
 
 1. **Remote Experiments** - Google's Code Assist server can remotely
-   enable/disable features in the CLI. With `disableRemoteExperiments: true`,
-   your CLI behavior is fully local.
+   enable/disable features in the CLI. With `enableRemoteExperiments: false`
+   (default), your CLI behavior is fully local.
 
 2. **Clearcut Telemetry** - Even with OAuth, usage data can be sent to
-   `play.googleapis.com`. With `disableCodeAssistTelemetry: true`, this is
-   blocked.
+   `play.googleapis.com`. With `enableCodeAssistTelemetry: false` (default),
+   this is blocked.
 
-3. **Usage Statistics** - Aggregate usage data collection is disabled with
-   `usageStatisticsEnabled: false`.
+3. **Usage Statistics** - Aggregate usage data collection. Set
+   `usageStatisticsEnabled: false` to disable (not default).
 
 ## <img src="icons/palette.png" width="24" height="24"> Theme Support
 

@@ -733,10 +733,10 @@ export async function loadCliConfig(
     },
     telemetry: telemetrySettings,
     usageStatisticsEnabled: settings.privacy?.usageStatisticsEnabled ?? true,
-    disableRemoteExperiments:
-      settings.privacy?.disableRemoteExperiments ?? false,
-    disableCodeAssistTelemetry:
-      settings.privacy?.disableCodeAssistTelemetry ?? false,
+    // Privacy settings default to false (opt-in for privacy protection)
+    enableRemoteExperiments: settings.privacy?.enableRemoteExperiments ?? false,
+    enableCodeAssistTelemetry:
+      settings.privacy?.enableCodeAssistTelemetry ?? false,
     fileFiltering,
     checkpointing: settings.general?.checkpointing?.enabled,
     proxy:
