@@ -16,7 +16,7 @@ import {
 } from 'vitest';
 import { handleInstall, installCommand } from './install.js';
 import yargs from 'yargs';
-import { debugLogger, type GeminiCLIExtension } from '@google/gemini-cli-core';
+import { type GeminiCLIExtension } from '@google/gemini-cli-core';
 import type {
   ExtensionManager,
   inferInstallMetadata,
@@ -66,6 +66,9 @@ vi.mock('node:fs/promises', () => ({
 
 vi.mock('../utils.js', () => ({
   exitCli: vi.fn(),
+  writeCliOutput: vi.fn(),
+  writeCliError: vi.fn(),
+  writeCliWarning: vi.fn(),
 }));
 
 describe('extensions install command', () => {
@@ -78,13 +81,14 @@ describe('extensions install command', () => {
 });
 
 describe('handleInstall', () => {
-  let debugLogSpy: MockInstance;
-  let debugErrorSpy: MockInstance;
+  let outputSpy: MockInstance;
+  let errorSpy: MockInstance;
   let processSpy: MockInstance;
 
-  beforeEach(() => {
-    debugLogSpy = vi.spyOn(debugLogger, 'log');
-    debugErrorSpy = vi.spyOn(debugLogger, 'error');
+  beforeEach(async () => {
+    const { writeCliOutput, writeCliError } = await import('../utils.js');
+    outputSpy = writeCliOutput as unknown as MockInstance;
+    errorSpy = writeCliError as unknown as MockInstance;
     processSpy = vi
       .spyOn(process, 'exit')
       .mockImplementation(() => undefined as never);
@@ -125,7 +129,7 @@ describe('handleInstall', () => {
       source: 'http://google.com',
     });
 
-    expect(debugLogSpy).toHaveBeenCalledWith(
+    expect(outputSpy).toHaveBeenCalledWith(
       'Extension "http-extension" installed successfully and enabled.',
     );
   });
@@ -139,7 +143,7 @@ describe('handleInstall', () => {
       source: 'https://google.com',
     });
 
-    expect(debugLogSpy).toHaveBeenCalledWith(
+    expect(outputSpy).toHaveBeenCalledWith(
       'Extension "https-extension" installed successfully and enabled.',
     );
   });
@@ -153,7 +157,7 @@ describe('handleInstall', () => {
       source: 'git@some-url',
     });
 
-    expect(debugLogSpy).toHaveBeenCalledWith(
+    expect(outputSpy).toHaveBeenCalledWith(
       'Extension "git-extension" installed successfully and enabled.',
     );
   });
@@ -166,7 +170,7 @@ describe('handleInstall', () => {
       source: 'test://google.com',
     });
 
-    expect(debugErrorSpy).toHaveBeenCalledWith('Install source not found.');
+    expect(errorSpy).toHaveBeenCalledWith('Install source not found.');
     expect(processSpy).toHaveBeenCalledWith(1);
   });
 
@@ -179,7 +183,7 @@ describe('handleInstall', () => {
       source: 'sso://google.com',
     });
 
-    expect(debugLogSpy).toHaveBeenCalledWith(
+    expect(outputSpy).toHaveBeenCalledWith(
       'Extension "sso-extension" installed successfully and enabled.',
     );
   });
@@ -193,7 +197,7 @@ describe('handleInstall', () => {
       source: '/some/path',
     });
 
-    expect(debugLogSpy).toHaveBeenCalledWith(
+    expect(outputSpy).toHaveBeenCalledWith(
       'Extension "local-extension" installed successfully and enabled.',
     );
   });
@@ -205,7 +209,7 @@ describe('handleInstall', () => {
 
     await handleInstall({ source: 'git@some-url' });
 
-    expect(debugErrorSpy).toHaveBeenCalledWith('Install extension failed');
+    expect(errorSpy).toHaveBeenCalledWith('Install extension failed');
     expect(processSpy).toHaveBeenCalledWith(1);
   });
 });

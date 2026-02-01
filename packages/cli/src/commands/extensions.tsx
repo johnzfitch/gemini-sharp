@@ -25,7 +25,7 @@ export const extensionsCommand: CommandModule = {
   builder: (yargs) =>
     yargs
       .middleware((argv) => {
-        initializeOutputListenersAndFlush();
+        initializeOutputListenersAndFlush({ force: true });
         argv['isCommand'] = true;
       })
       .command(defer(installCommand, 'extensions'))

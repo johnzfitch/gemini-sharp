@@ -5,7 +5,6 @@
  */
 
 import type { CommandModule } from 'yargs';
-import { debugLogger } from '@google/gemini-cli-core';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import semver from 'semver';
@@ -15,7 +14,12 @@ import { ExtensionManager } from '../../config/extension-manager.js';
 import { requestConsentNonInteractive } from '../../config/extensions/consent.js';
 import { promptForSetting } from '../../config/extensions/extensionSettings.js';
 import { loadSettings } from '../../config/settings.js';
-import { exitCli } from '../utils.js';
+import {
+  exitCli,
+  writeCliError,
+  writeCliOutput,
+  writeCliWarning,
+} from '../utils.js';
 
 interface ValidateArgs {
   path: string;
@@ -24,9 +28,9 @@ interface ValidateArgs {
 export async function handleValidate(args: ValidateArgs) {
   try {
     await validateExtension(args);
-    debugLogger.log(`Extension ${args.path} has been successfully validated.`);
+    writeCliOutput(`Extension ${args.path} has been successfully validated.`);
   } catch (error) {
-    debugLogger.error(getErrorMessage(error));
+    writeCliError(getErrorMessage(error));
     process.exit(1);
   }
 }
@@ -74,16 +78,16 @@ async function validateExtension(args: ValidateArgs) {
   }
 
   if (warnings.length > 0) {
-    debugLogger.warn('Validation warnings:');
+    writeCliWarning('Validation warnings:');
     for (const warning of warnings) {
-      debugLogger.warn(`  - ${warning}`);
+      writeCliWarning(`  - ${warning}`);
     }
   }
 
   if (errors.length > 0) {
-    debugLogger.error('Validation failed with the following errors:');
+    writeCliError('Validation failed with the following errors:');
     for (const error of errors) {
-      debugLogger.error(`  - ${error}`);
+      writeCliError(`  - ${error}`);
     }
     throw new Error('Extension validation failed.');
   }

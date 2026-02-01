@@ -6,12 +6,11 @@
 
 import type { CommandModule } from 'yargs';
 import { getErrorMessage } from '../../utils/errors.js';
-import { debugLogger } from '@google/gemini-cli-core';
 import { ExtensionManager } from '../../config/extension-manager.js';
 import { requestConsentNonInteractive } from '../../config/extensions/consent.js';
 import { loadSettings } from '../../config/settings.js';
 import { promptForSetting } from '../../config/extensions/extensionSettings.js';
-import { exitCli } from '../utils.js';
+import { exitCli, writeCliError, writeCliOutput } from '../utils.js';
 
 export async function handleList(options?: { outputFormat?: 'text' | 'json' }) {
   try {
@@ -25,17 +24,17 @@ export async function handleList(options?: { outputFormat?: 'text' | 'json' }) {
     const extensions = await extensionManager.loadExtensions();
     if (extensions.length === 0) {
       if (options?.outputFormat === 'json') {
-        debugLogger.log('[]');
+        writeCliOutput('[]');
       } else {
-        debugLogger.log('No extensions installed.');
+        writeCliOutput('No extensions installed.');
       }
       return;
     }
 
     if (options?.outputFormat === 'json') {
-      debugLogger.log(JSON.stringify(extensions, null, 2));
+      writeCliOutput(JSON.stringify(extensions, null, 2));
     } else {
-      debugLogger.log(
+      writeCliOutput(
         extensions
           .map((extension, _): string =>
             extensionManager.toOutputString(extension),
@@ -44,7 +43,7 @@ export async function handleList(options?: { outputFormat?: 'text' | 'json' }) {
       );
     }
   } catch (error) {
-    debugLogger.error(getErrorMessage(error));
+    writeCliError(getErrorMessage(error));
     process.exit(1);
   }
 }

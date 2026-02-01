@@ -19,10 +19,12 @@ import yargs from 'yargs';
 import { createExtension } from '../../test-utils/createExtension.js';
 import path from 'node:path';
 import * as os from 'node:os';
-import { debugLogger } from '@google/gemini-cli-core';
 
 vi.mock('../utils.js', () => ({
   exitCli: vi.fn(),
+  writeCliOutput: vi.fn(),
+  writeCliError: vi.fn(),
+  writeCliWarning: vi.fn(),
 }));
 
 describe('extensions validate command', () => {
@@ -35,17 +37,20 @@ describe('extensions validate command', () => {
 });
 
 describe('handleValidate', () => {
-  let debugLoggerLogSpy: MockInstance;
-  let debugLoggerWarnSpy: MockInstance;
-  let debugLoggerErrorSpy: MockInstance;
+  let outputSpy: MockInstance;
+  let warnSpy: MockInstance;
+  let errorSpy: MockInstance;
   let processSpy: MockInstance;
   let tempHomeDir: string;
   let tempWorkspaceDir: string;
 
-  beforeEach(() => {
-    debugLoggerLogSpy = vi.spyOn(debugLogger, 'log');
-    debugLoggerWarnSpy = vi.spyOn(debugLogger, 'warn');
-    debugLoggerErrorSpy = vi.spyOn(debugLogger, 'error');
+  beforeEach(async () => {
+    const { writeCliOutput, writeCliWarning, writeCliError } = await import(
+      '../utils.js'
+    );
+    outputSpy = writeCliOutput as unknown as MockInstance;
+    warnSpy = writeCliWarning as unknown as MockInstance;
+    errorSpy = writeCliError as unknown as MockInstance;
     processSpy = vi
       .spyOn(process, 'exit')
       .mockImplementation(() => undefined as never);
@@ -70,7 +75,7 @@ describe('handleValidate', () => {
     await handleValidate({
       path: 'local-ext-name',
     });
-    expect(debugLoggerLogSpy).toHaveBeenCalledWith(
+    expect(outputSpy).toHaveBeenCalledWith(
       'Extension local-ext-name has been successfully validated.',
     );
   });
@@ -85,7 +90,7 @@ describe('handleValidate', () => {
     await handleValidate({
       path: 'INVALID_NAME',
     });
-    expect(debugLoggerErrorSpy).toHaveBeenCalledWith(
+    expect(errorSpy).toHaveBeenCalledWith(
       expect.stringContaining(
         'Invalid extension name: "INVALID_NAME". Only letters (a-z, A-Z), numbers (0-9), and dashes (-) are allowed.',
       ),
@@ -103,12 +108,12 @@ describe('handleValidate', () => {
     await handleValidate({
       path: 'valid-name',
     });
-    expect(debugLoggerWarnSpy).toHaveBeenCalledWith(
+    expect(warnSpy).toHaveBeenCalledWith(
       expect.stringContaining(
         "Version '1' does not appear to be standard semver (e.g., 1.0.0).",
       ),
     );
-    expect(debugLoggerLogSpy).toHaveBeenCalledWith(
+    expect(outputSpy).toHaveBeenCalledWith(
       'Extension valid-name has been successfully validated.',
     );
   });
@@ -124,7 +129,7 @@ describe('handleValidate', () => {
     await handleValidate({
       path: 'valid-name',
     });
-    expect(debugLoggerErrorSpy).toHaveBeenCalledWith(
+    expect(errorSpy).toHaveBeenCalledWith(
       expect.stringContaining(
         'The following context files referenced in gemini-extension.json are missing: contextFile.md',
       ),

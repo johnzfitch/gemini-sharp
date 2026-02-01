@@ -8,7 +8,7 @@ import { ExtensionManager } from '../../config/extension-manager.js';
 import { promptForSetting } from '../../config/extensions/extensionSettings.js';
 import { loadSettings } from '../../config/settings.js';
 import { requestConsentNonInteractive } from '../../config/extensions/consent.js';
-import { debugLogger } from '@google/gemini-cli-core';
+import { writeCliError } from '../utils.js';
 
 export async function getExtensionManager() {
   const workspaceDir = process.cwd();
@@ -29,7 +29,7 @@ export async function getExtensionAndManager(name: string) {
     .find((ext) => ext.name === name);
 
   if (!extension) {
-    debugLogger.error(`Extension "${name}" is not installed.`);
+    writeCliError(`Extension "${name}" is not installed.`);
     return { extension: null, extensionManager: null };
   }
 

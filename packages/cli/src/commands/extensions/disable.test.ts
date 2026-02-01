@@ -13,7 +13,6 @@ import {
   afterEach,
   type Mock,
 } from 'vitest';
-import { format } from 'node:util';
 import { type Argv } from 'yargs';
 import { handleDisable, disableCommand } from './disable.js';
 import { ExtensionManager } from '../../config/extension-manager.js';
@@ -23,29 +22,6 @@ import {
   type LoadedSettings,
 } from '../../config/settings.js';
 import { getErrorMessage } from '../../utils/errors.js';
-
-// Mock dependencies
-const emitConsoleLog = vi.hoisted(() => vi.fn());
-const debugLogger = vi.hoisted(() => ({
-  log: vi.fn((message, ...args) => {
-    emitConsoleLog('log', format(message, ...args));
-  }),
-  error: vi.fn((message, ...args) => {
-    emitConsoleLog('error', format(message, ...args));
-  }),
-}));
-
-vi.mock('@google/gemini-cli-core', async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import('@google/gemini-cli-core')>();
-  return {
-    ...actual,
-    coreEvents: {
-      emitConsoleLog,
-    },
-    debugLogger,
-  };
-});
 
 vi.mock('../../config/extension-manager.js');
 vi.mock('../../config/settings.js');
@@ -58,6 +34,9 @@ vi.mock('../../config/extensions/extensionSettings.js', () => ({
 }));
 vi.mock('../utils.js', () => ({
   exitCli: vi.fn(),
+  writeCliOutput: vi.fn(),
+  writeCliError: vi.fn(),
+  writeCliWarning: vi.fn(),
 }));
 
 describe('extensions disable command', () => {
@@ -121,7 +100,8 @@ describe('extensions disable command', () => {
         expect(
           mockExtensionManager.prototype.disableExtension,
         ).toHaveBeenCalledWith(name, expectedScope);
-        expect(emitConsoleLog).toHaveBeenCalledWith('log', expectedLog);
+        const { writeCliOutput } = await import('../utils.js');
+        expect(writeCliOutput).toHaveBeenCalledWith(expectedLog);
         mockCwd.mockRestore();
       },
     );
@@ -138,10 +118,8 @@ describe('extensions disable command', () => {
       ).mockRejectedValue(error);
       mockGetErrorMessage.mockReturnValue('Disable failed message');
       await handleDisable({ name: 'my-extension' });
-      expect(emitConsoleLog).toHaveBeenCalledWith(
-        'error',
-        'Disable failed message',
-      );
+      const { writeCliError } = await import('../utils.js');
+      expect(writeCliError).toHaveBeenCalledWith('Disable failed message');
       expect(mockProcessExit).toHaveBeenCalledWith(1);
       mockProcessExit.mockRestore();
     });
@@ -240,8 +218,8 @@ describe('extensions disable command', () => {
       expect(
         mockExtensionManager.prototype.disableExtension,
       ).toHaveBeenCalledWith('test-ext', SettingScope.Workspace);
-      expect(emitConsoleLog).toHaveBeenCalledWith(
-        'log',
+      const { writeCliOutput } = await import('../utils.js');
+      expect(writeCliOutput).toHaveBeenCalledWith(
         'Extension "test-ext" successfully disabled for scope "workspace".',
       );
       mockCwd.mockRestore();

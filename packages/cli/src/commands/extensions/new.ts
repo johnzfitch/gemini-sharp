@@ -8,8 +8,7 @@ import { access, cp, mkdir, readdir, writeFile } from 'node:fs/promises';
 import { join, dirname, basename } from 'node:path';
 import type { CommandModule } from 'yargs';
 import { fileURLToPath } from 'node:url';
-import { debugLogger } from '@google/gemini-cli-core';
-import { exitCli } from '../utils.js';
+import { exitCli, writeCliOutput } from '../utils.js';
 
 interface NewArgs {
   path: string;
@@ -52,7 +51,7 @@ async function copyDirectory(template: string, path: string) {
 async function handleNew(args: NewArgs) {
   if (args.template) {
     await copyDirectory(args.template, args.path);
-    debugLogger.log(
+    writeCliOutput(
       `Successfully created new extension from template "${args.template}" at ${args.path}.`,
     );
   } else {
@@ -66,9 +65,9 @@ async function handleNew(args: NewArgs) {
       join(args.path, 'gemini-extension.json'),
       JSON.stringify(manifest, null, 2),
     );
-    debugLogger.log(`Successfully created new extension at ${args.path}.`);
+    writeCliOutput(`Successfully created new extension at ${args.path}.`);
   }
-  debugLogger.log(
+  writeCliOutput(
     `You can install this using "gemini extensions link ${args.path}" to test it out.`,
   );
 }

@@ -99,7 +99,29 @@ const baseConfig = {
 const cliConfig = {
   ...baseConfig,
   banner: {
-    js: `import { createRequire } from 'module'; const require = createRequire(import.meta.url); globalThis.__filename = require('url').fileURLToPath(import.meta.url); globalThis.__dirname = require('path').dirname(globalThis.__filename);`,
+    js: `import { createRequire } from 'module';
+const require = createRequire(import.meta.url);
+globalThis.__filename = require('url').fileURLToPath(import.meta.url);
+globalThis.__dirname = require('path').dirname(globalThis.__filename);
+const __gsharpSuppressedDeprecationCodes = new Set(['DEP0040', 'DEP0169']);
+const __gsharpOriginalEmitWarning = process.emitWarning;
+process.emitWarning = (warning, ...args) => {
+  let code;
+  if (warning && typeof warning === 'object' && 'code' in warning) {
+    code = warning.code;
+  } else if (args.length > 0) {
+    const options = args[0];
+    if (options && typeof options === 'object' && 'code' in options) {
+      code = options.code;
+    } else if (typeof args[1] === 'string') {
+      code = args[1];
+    }
+  }
+  if (code && __gsharpSuppressedDeprecationCodes.has(code)) {
+    return;
+  }
+  return __gsharpOriginalEmitWarning.call(process, warning, ...args);
+};`,
   },
   entryPoints: ['packages/cli/index.ts'],
   outfile: 'bundle/gemini.js',

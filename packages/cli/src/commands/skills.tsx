@@ -20,7 +20,7 @@ export const skillsCommand: CommandModule = {
   builder: (yargs) =>
     yargs
       .middleware((argv) => {
-        initializeOutputListenersAndFlush();
+        initializeOutputListenersAndFlush({ force: true });
         argv['isCommand'] = true;
       })
       .command(defer(listCommand, 'skills'))

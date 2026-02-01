@@ -8,13 +8,9 @@ import { type CommandModule } from 'yargs';
 import { loadSettings, SettingScope } from '../../config/settings.js';
 import { requestConsentNonInteractive } from '../../config/extensions/consent.js';
 import { ExtensionManager } from '../../config/extension-manager.js';
-import {
-  debugLogger,
-  FatalConfigError,
-  getErrorMessage,
-} from '@google/gemini-cli-core';
+import { FatalConfigError, getErrorMessage } from '@google/gemini-cli-core';
 import { promptForSetting } from '../../config/extensions/extensionSettings.js';
-import { exitCli } from '../utils.js';
+import { exitCli, writeCliOutput } from '../utils.js';
 import { McpServerEnablementManager } from '../../config/mcp/mcpServerEnablement.js';
 
 interface EnableArgs {
@@ -51,7 +47,7 @@ export async function handleEnable(args: EnableArgs) {
       );
 
       for (const serverName of enabledServers) {
-        debugLogger.log(
+        writeCliOutput(
           `MCP server '${serverName}' was disabled - now enabled.`,
         );
       }
@@ -59,11 +55,11 @@ export async function handleEnable(args: EnableArgs) {
     }
 
     if (args.scope) {
-      debugLogger.log(
+      writeCliOutput(
         `Extension "${args.name}" successfully enabled for scope "${args.scope}".`,
       );
     } else {
-      debugLogger.log(
+      writeCliOutput(
         `Extension "${args.name}" successfully enabled in all scopes.`,
       );
     }

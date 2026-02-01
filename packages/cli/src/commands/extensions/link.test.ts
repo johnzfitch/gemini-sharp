@@ -13,35 +13,11 @@ import {
   afterEach,
   type Mock,
 } from 'vitest';
-import { format } from 'node:util';
 import { type Argv } from 'yargs';
 import { handleLink, linkCommand } from './link.js';
 import { ExtensionManager } from '../../config/extension-manager.js';
 import { loadSettings, type LoadedSettings } from '../../config/settings.js';
 import { getErrorMessage } from '../../utils/errors.js';
-
-// Mock dependencies
-const emitConsoleLog = vi.hoisted(() => vi.fn());
-const debugLogger = vi.hoisted(() => ({
-  log: vi.fn((message, ...args) => {
-    emitConsoleLog('log', format(message, ...args));
-  }),
-  error: vi.fn((message, ...args) => {
-    emitConsoleLog('error', format(message, ...args));
-  }),
-}));
-
-vi.mock('@google/gemini-cli-core', async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import('@google/gemini-cli-core')>();
-  return {
-    ...actual,
-    coreEvents: {
-      emitConsoleLog,
-    },
-    debugLogger,
-  };
-});
 
 vi.mock('../../config/extension-manager.js');
 vi.mock('../../config/settings.js');
@@ -54,6 +30,9 @@ vi.mock('../../config/extensions/extensionSettings.js', () => ({
 }));
 vi.mock('../utils.js', () => ({
   exitCli: vi.fn(),
+  writeCliOutput: vi.fn(),
+  writeCliError: vi.fn(),
+  writeCliWarning: vi.fn(),
 }));
 
 describe('extensions link command', () => {
@@ -95,8 +74,8 @@ describe('extensions link command', () => {
         source: '/local/path/to/extension',
         type: 'link',
       });
-      expect(emitConsoleLog).toHaveBeenCalledWith(
-        'log',
+      const { writeCliOutput } = await import('../utils.js');
+      expect(writeCliOutput).toHaveBeenCalledWith(
         'Extension "my-linked-extension" linked successfully and enabled.',
       );
       mockCwd.mockRestore();
@@ -116,10 +95,8 @@ describe('extensions link command', () => {
 
       await handleLink({ path: '/local/path/to/extension' });
 
-      expect(emitConsoleLog).toHaveBeenCalledWith(
-        'error',
-        'Link failed message',
-      );
+      const { writeCliError } = await import('../utils.js');
+      expect(writeCliError).toHaveBeenCalledWith('Link failed message');
       expect(mockProcessExit).toHaveBeenCalledWith(1);
       mockProcessExit.mockRestore();
     });

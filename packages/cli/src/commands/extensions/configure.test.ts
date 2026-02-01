@@ -14,7 +14,6 @@ import {
 } from 'vitest';
 import { configureCommand } from './configure.js';
 import yargs from 'yargs';
-import { debugLogger } from '@google/gemini-cli-core';
 import {
   updateSetting,
   promptForSetting,
@@ -60,6 +59,9 @@ vi.mock('../../config/extensions/extensionSettings.js', () => ({
 
 vi.mock('../utils.js', () => ({
   exitCli: vi.fn(),
+  writeCliOutput: vi.fn(),
+  writeCliError: vi.fn(),
+  writeCliWarning: vi.fn(),
 }));
 
 vi.mock('./utils.js', () => ({
@@ -83,8 +85,6 @@ describe('extensions configure command', () => {
   let tempWorkspaceDir: string;
 
   beforeEach(() => {
-    vi.spyOn(debugLogger, 'log');
-    vi.spyOn(debugLogger, 'error');
     vi.clearAllMocks();
 
     tempWorkspaceDir = fs.mkdtempSync('gemini-cli-test-workspace');
@@ -163,12 +163,13 @@ describe('extensions configure command', () => {
 
     it('should reject invalid extension names', async () => {
       await runCommand('config ../invalid TEST_VAR');
-      expect(debugLogger.error).toHaveBeenCalledWith(
+      const { writeCliError } = await import('../utils.js');
+      expect(writeCliError).toHaveBeenCalledWith(
         expect.stringContaining('Invalid extension name'),
       );
 
       await runCommand('config ext/with/slash TEST_VAR');
-      expect(debugLogger.error).toHaveBeenCalledWith(
+      expect(writeCliError).toHaveBeenCalledWith(
         expect.stringContaining('Invalid extension name'),
       );
     });
@@ -183,7 +184,8 @@ describe('extensions configure command', () => {
 
       await runCommand('config test-ext');
 
-      expect(debugLogger.log).toHaveBeenCalledWith(
+      const { writeCliOutput } = await import('../utils.js');
+      expect(writeCliOutput).toHaveBeenCalledWith(
         'Configuring settings for "test-ext"...',
       );
       expect(updateSetting).toHaveBeenCalledWith(
@@ -232,7 +234,8 @@ describe('extensions configure command', () => {
 
       await runCommand('config test-ext');
 
-      expect(debugLogger.log).toHaveBeenCalledWith(
+      const { writeCliOutput } = await import('../utils.js');
+      expect(writeCliOutput).toHaveBeenCalledWith(
         expect.stringContaining('is already configured in the workspace scope'),
       );
     });
@@ -281,10 +284,11 @@ describe('extensions configure command', () => {
 
       await runCommand('config');
 
-      expect(debugLogger.log).toHaveBeenCalledWith(
+      const { writeCliOutput } = await import('../utils.js');
+      expect(writeCliOutput).toHaveBeenCalledWith(
         expect.stringContaining('Configuring settings for "ext1"'),
       );
-      expect(debugLogger.log).toHaveBeenCalledWith(
+      expect(writeCliOutput).toHaveBeenCalledWith(
         expect.stringContaining('Configuring settings for "ext2"'),
       );
       expect(updateSetting).toHaveBeenCalledTimes(2);
@@ -293,7 +297,8 @@ describe('extensions configure command', () => {
     it('should log if no extensions installed', async () => {
       mockExtensionManager.getExtensions.mockReturnValue([]);
       await runCommand('config');
-      expect(debugLogger.log).toHaveBeenCalledWith('No extensions installed.');
+      const { writeCliOutput } = await import('../utils.js');
+      expect(writeCliOutput).toHaveBeenCalledWith('No extensions installed.');
     });
   });
 });

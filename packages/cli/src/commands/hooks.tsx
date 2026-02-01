@@ -15,7 +15,7 @@ export const hooksCommand: CommandModule = {
   builder: (yargs) =>
     yargs
       .middleware((argv) => {
-        initializeOutputListenersAndFlush();
+        initializeOutputListenersAndFlush({ force: true });
         argv['isCommand'] = true;
       })
       .command(migrateCommand)

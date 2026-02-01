@@ -7,7 +7,7 @@
 import { vi, describe, it, expect, beforeEach, type Mock } from 'vitest';
 import { listMcpServers } from './list.js';
 import { loadSettings, mergeSettings } from '../../config/settings.js';
-import { createTransport, debugLogger } from '@google/gemini-cli-core';
+import { createTransport } from '@google/gemini-cli-core';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { ExtensionStorage } from '../../config/extensions/storage.js';
 import { ExtensionManager } from '../../config/extension-manager.js';
@@ -56,6 +56,9 @@ vi.mock('@modelcontextprotocol/sdk/client/index.js');
 
 vi.mock('../utils.js', () => ({
   exitCli: vi.fn(),
+  writeCliOutput: vi.fn(),
+  writeCliWarning: vi.fn(),
+  writeCliError: vi.fn(),
 }));
 
 const mockedGetUserExtensionsDir =
@@ -86,7 +89,6 @@ describe('mcp list command', () => {
 
   beforeEach(() => {
     vi.resetAllMocks();
-    vi.spyOn(debugLogger, 'log').mockImplementation(() => {});
 
     mockTransport = { close: vi.fn() };
     mockClient = {
@@ -113,7 +115,8 @@ describe('mcp list command', () => {
 
     await listMcpServers();
 
-    expect(debugLogger.log).toHaveBeenCalledWith('No MCP servers configured.');
+    const { writeCliOutput } = await import('../utils.js');
+    expect(writeCliOutput).toHaveBeenCalledWith('No MCP servers configured.');
   });
 
   it('should display different server types with connected status', async () => {
@@ -139,28 +142,29 @@ describe('mcp list command', () => {
 
     await listMcpServers();
 
-    expect(debugLogger.log).toHaveBeenCalledWith('Configured MCP servers:\n');
-    expect(debugLogger.log).toHaveBeenCalledWith(
+    const { writeCliOutput } = await import('../utils.js');
+    expect(writeCliOutput).toHaveBeenCalledWith('Configured MCP servers:\n');
+    expect(writeCliOutput).toHaveBeenCalledWith(
       expect.stringContaining(
         'stdio-server: /path/to/server arg1 (stdio) - Connected',
       ),
     );
-    expect(debugLogger.log).toHaveBeenCalledWith(
+    expect(writeCliOutput).toHaveBeenCalledWith(
       expect.stringContaining(
         'sse-server: https://example.com/sse (sse) - Connected',
       ),
     );
-    expect(debugLogger.log).toHaveBeenCalledWith(
+    expect(writeCliOutput).toHaveBeenCalledWith(
       expect.stringContaining(
         'http-server: https://example.com/http (http) - Connected',
       ),
     );
-    expect(debugLogger.log).toHaveBeenCalledWith(
+    expect(writeCliOutput).toHaveBeenCalledWith(
       expect.stringContaining(
         'http-server-by-default: https://example.com/http (http) - Connected',
       ),
     );
-    expect(debugLogger.log).toHaveBeenCalledWith(
+    expect(writeCliOutput).toHaveBeenCalledWith(
       expect.stringContaining(
         'http-server-with-type: https://example.com/http (http) - Connected',
       ),
@@ -182,7 +186,8 @@ describe('mcp list command', () => {
 
     await listMcpServers();
 
-    expect(debugLogger.log).toHaveBeenCalledWith(
+    const { writeCliOutput } = await import('../utils.js');
+    expect(writeCliOutput).toHaveBeenCalledWith(
       expect.stringContaining(
         'test-server: /test/server  (stdio) - Disconnected',
       ),
@@ -212,12 +217,13 @@ describe('mcp list command', () => {
 
     await listMcpServers();
 
-    expect(debugLogger.log).toHaveBeenCalledWith(
+    const { writeCliOutput } = await import('../utils.js');
+    expect(writeCliOutput).toHaveBeenCalledWith(
       expect.stringContaining(
         'config-server: /config/server  (stdio) - Connected',
       ),
     );
-    expect(debugLogger.log).toHaveBeenCalledWith(
+    expect(writeCliOutput).toHaveBeenCalledWith(
       expect.stringContaining(
         'extension-server (from test-extension): /ext/server  (stdio) - Connected',
       ),

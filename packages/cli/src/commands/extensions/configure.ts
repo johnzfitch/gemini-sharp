@@ -13,8 +13,7 @@ import {
 } from '../../config/extensions/extensionSettings.js';
 import { getExtensionAndManager, getExtensionManager } from './utils.js';
 import { loadSettings } from '../../config/settings.js';
-import { debugLogger, coreEvents } from '@google/gemini-cli-core';
-import { exitCli } from '../utils.js';
+import { exitCli, writeCliError, writeCliOutput } from '../utils.js';
 import prompts from 'prompts';
 import type { ExtensionConfig } from '../../config/extension.js';
 interface ConfigureArgs {
@@ -47,8 +46,7 @@ export const configureCommand: CommandModule<object, ConfigureArgs> = {
     const settings = loadSettings(process.cwd()).merged;
 
     if (!(settings.experimental?.extensionConfig ?? true)) {
-      coreEvents.emitFeedback(
-        'error',
+      writeCliError(
         'Extension configuration is currently disabled. Enable it by setting "experimental.extensionConfig" to true.',
       );
       await exitCli();
@@ -57,7 +55,7 @@ export const configureCommand: CommandModule<object, ConfigureArgs> = {
 
     if (name) {
       if (name.includes('/') || name.includes('\\') || name.includes('..')) {
-        debugLogger.error(
+        writeCliError(
           'Invalid extension name. Names cannot contain path separators or "..".',
         );
         return;
@@ -99,7 +97,7 @@ async function configureSpecificSetting(
     extension.path,
   );
   if (!extensionConfig) {
-    debugLogger.error(
+    writeCliError(
       `Could not find configuration for extension "${extensionName}".`,
     );
     return;
@@ -132,13 +130,13 @@ async function configureExtension(
     !extensionConfig.settings ||
     extensionConfig.settings.length === 0
   ) {
-    debugLogger.log(
+    writeCliOutput(
       `Extension "${extensionName}" has no settings to configure.`,
     );
     return;
   }
 
-  debugLogger.log(`Configuring settings for "${extensionName}"...`);
+  writeCliOutput(`Configuring settings for "${extensionName}"...`);
   await configureExtensionSettings(extensionConfig, extension.id, scope);
 }
 
@@ -147,7 +145,7 @@ async function configureAllExtensions(scope: ExtensionSettingScope) {
   const extensions = extensionManager.getExtensions();
 
   if (extensions.length === 0) {
-    debugLogger.log('No extensions installed.');
+    writeCliOutput('No extensions installed.');
     return;
   }
 
@@ -160,7 +158,7 @@ async function configureAllExtensions(scope: ExtensionSettingScope) {
       extensionConfig.settings &&
       extensionConfig.settings.length > 0
     ) {
-      debugLogger.log(`\nConfiguring settings for "${extension.name}"...`);
+      writeCliOutput(`\nConfiguring settings for "${extension.name}"...`);
       await configureExtensionSettings(extensionConfig, extension.id, scope);
     }
   }
@@ -195,7 +193,7 @@ async function configureExtensionSettings(
     const workspaceValue = workspaceSettings[setting.envVar];
 
     if (workspaceValue !== undefined) {
-      debugLogger.log(
+      writeCliOutput(
         `Note: Setting "${setting.name}" is already configured in the workspace scope.`,
       );
     }

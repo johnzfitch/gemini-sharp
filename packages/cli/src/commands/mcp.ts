@@ -19,7 +19,7 @@ export const mcpCommand: CommandModule = {
   builder: (yargs: Argv) =>
     yargs
       .middleware((argv) => {
-        initializeOutputListenersAndFlush();
+        initializeOutputListenersAndFlush({ force: true });
         argv['isCommand'] = true;
       })
       .command(defer(addCommand, 'mcp'))

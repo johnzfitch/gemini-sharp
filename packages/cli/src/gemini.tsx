@@ -298,11 +298,14 @@ export async function main() {
   const adminControlsListner = setupAdminControlsListener();
   registerCleanup(adminControlsListner.cleanup);
 
+  let stdioPatched = true;
   const cleanupStdio = patchStdio();
   registerSyncCleanup(() => {
     // This is needed to ensure we don't lose any buffered output.
     initializeOutputListenersAndFlush();
-    cleanupStdio();
+    if (stdioPatched) {
+      cleanupStdio();
+    }
   });
 
   setupUnhandledRejectionHandler();
@@ -331,6 +334,13 @@ export async function main() {
   const parseArgsHandle = startupProfiler.start('parse_arguments');
   const argv = await parseArguments(settings.merged);
   parseArgsHandle?.end();
+
+  if (argv.isCommand) {
+    // Commands should write directly to stdout/stderr so their output is visible.
+    cleanupStdio();
+    stdioPatched = false;
+    initializeOutputListenersAndFlush({ force: true });
+  }
 
   if (argv.startupMessages) {
     argv.startupMessages.forEach((msg) => {
@@ -769,10 +779,17 @@ function setWindowTitle(title: string, settings: LoadedSettings) {
   }
 }
 
-export function initializeOutputListenersAndFlush() {
-  // If there are no listeners for output, make sure we flush so output is not
-  // lost.
-  if (coreEvents.listenerCount(CoreEvent.Output) === 0) {
+let outputFlushListenersRegistered = false;
+
+export function initializeOutputListenersAndFlush(
+  options: { force?: boolean } = {},
+) {
+  const shouldRegister =
+    options.force || coreEvents.listenerCount(CoreEvent.Output) === 0;
+
+  // If there are no listeners for output (or we are forcing output), make sure
+  // we flush so output is not lost.
+  if (shouldRegister && !outputFlushListenersRegistered) {
     // In non-interactive mode, ensure we drain any buffered output or logs to stderr
     coreEvents.on(CoreEvent.Output, (payload: OutputPayload) => {
       if (payload.isStderr) {
@@ -782,25 +799,23 @@ export function initializeOutputListenersAndFlush() {
       }
     });
 
-    if (coreEvents.listenerCount(CoreEvent.ConsoleLog) === 0) {
-      coreEvents.on(CoreEvent.ConsoleLog, (payload: ConsoleLogPayload) => {
-        if (payload.type === 'error' || payload.type === 'warn') {
-          writeToStderr(payload.content);
-        } else {
-          writeToStdout(payload.content);
-        }
-      });
-    }
+    coreEvents.on(CoreEvent.ConsoleLog, (payload: ConsoleLogPayload) => {
+      if (payload.type === 'error' || payload.type === 'warn') {
+        writeToStderr(payload.content);
+      } else {
+        writeToStdout(payload.content);
+      }
+    });
 
-    if (coreEvents.listenerCount(CoreEvent.UserFeedback) === 0) {
-      coreEvents.on(CoreEvent.UserFeedback, (payload: UserFeedbackPayload) => {
-        if (payload.severity === 'error' || payload.severity === 'warning') {
-          writeToStderr(payload.message);
-        } else {
-          writeToStdout(payload.message);
-        }
-      });
-    }
+    coreEvents.on(CoreEvent.UserFeedback, (payload: UserFeedbackPayload) => {
+      if (payload.severity === 'error' || payload.severity === 'warning') {
+        writeToStderr(payload.message);
+      } else {
+        writeToStdout(payload.message);
+      }
+    });
+
+    outputFlushListenersRegistered = true;
   }
   coreEvents.drainBacklogs();
 }
