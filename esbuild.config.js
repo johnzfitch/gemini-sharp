@@ -14,14 +14,34 @@ let esbuild;
 try {
   esbuild = (await import('esbuild')).default;
 } catch (_error) {
-  console.warn('esbuild not available, skipping bundle step');
-  process.exit(0);
+  console.error('esbuild not available - cannot build bundle');
+  process.exit(1);
 }
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const require = createRequire(import.meta.url);
 const pkg = require(path.resolve(__dirname, 'package.json'));
+
+// Build profiles: xtreme (default) = maximum optimization, dev = sourcemaps + no minify
+const isXtreme = process.env.BUILD_PROFILE !== 'dev';
+const sourcemap = process.env.BUILD_SOURCEMAP === '1';
+
+const optimizations = isXtreme
+  ? {
+      minify: true,
+      minifyWhitespace: true,
+      minifyIdentifiers: true,
+      minifySyntax: true,
+      treeShaking: true,
+      legalComments: 'none',
+      keepNames: false,
+      drop: ['console', 'debugger'],
+    }
+  : {
+      minify: false,
+      sourcemap: true,
+    };
 
 function createWasmPlugins() {
   const wasmBinaryPlugin = {
@@ -62,6 +82,7 @@ const external = [
   '@lydell/node-pty-linux-x64',
   '@lydell/node-pty-win32-arm64',
   '@lydell/node-pty-win32-x64',
+  'keytar',
 ];
 
 const baseConfig = {
@@ -71,12 +92,36 @@ const baseConfig = {
   external,
   loader: { '.node': 'file' },
   write: true,
+  ...optimizations,
+  sourcemap,
 };
 
 const cliConfig = {
   ...baseConfig,
   banner: {
-    js: `import { createRequire } from 'module'; const require = createRequire(import.meta.url); globalThis.__filename = require('url').fileURLToPath(import.meta.url); globalThis.__dirname = require('path').dirname(globalThis.__filename);`,
+    js: `import { createRequire } from 'module';
+const require = createRequire(import.meta.url);
+globalThis.__filename = require('url').fileURLToPath(import.meta.url);
+globalThis.__dirname = require('path').dirname(globalThis.__filename);
+const __gsharpSuppressedDeprecationCodes = new Set(['DEP0040', 'DEP0169']);
+const __gsharpOriginalEmitWarning = process.emitWarning;
+process.emitWarning = (warning, ...args) => {
+  let code;
+  if (warning && typeof warning === 'object' && 'code' in warning) {
+    code = warning.code;
+  } else if (args.length > 0) {
+    const options = args[0];
+    if (options && typeof options === 'object' && 'code' in options) {
+      code = options.code;
+    } else if (typeof args[1] === 'string') {
+      code = args[1];
+    }
+  }
+  if (code && __gsharpSuppressedDeprecationCodes.has(code)) {
+    return;
+  }
+  return __gsharpOriginalEmitWarning.call(process, warning, ...args);
+};`,
   },
   entryPoints: ['packages/cli/index.ts'],
   outfile: 'bundle/gemini.js',

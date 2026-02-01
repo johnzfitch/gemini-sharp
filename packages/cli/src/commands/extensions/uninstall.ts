@@ -6,12 +6,11 @@
 
 import type { CommandModule } from 'yargs';
 import { getErrorMessage } from '../../utils/errors.js';
-import { debugLogger } from '@google/gemini-cli-core';
 import { requestConsentNonInteractive } from '../../config/extensions/consent.js';
 import { ExtensionManager } from '../../config/extension-manager.js';
 import { loadSettings } from '../../config/settings.js';
 import { promptForSetting } from '../../config/extensions/extensionSettings.js';
-import { exitCli } from '../utils.js';
+import { exitCli, writeCliError, writeCliOutput } from '../utils.js';
 
 interface UninstallArgs {
   names: string[]; // can be extension names or source URLs.
@@ -32,7 +31,7 @@ export async function handleUninstall(args: UninstallArgs) {
     for (const name of [...new Set(args.names)]) {
       try {
         await extensionManager.uninstallExtension(name, false);
-        debugLogger.log(`Extension "${name}" successfully uninstalled.`);
+        writeCliOutput(`Extension "${name}" successfully uninstalled.`);
       } catch (error) {
         errors.push({ name, error: getErrorMessage(error) });
       }
@@ -40,12 +39,12 @@ export async function handleUninstall(args: UninstallArgs) {
 
     if (errors.length > 0) {
       for (const { name, error } of errors) {
-        debugLogger.error(`Failed to uninstall "${name}": ${error}`);
+        writeCliError(`Failed to uninstall "${name}": ${error}`);
       }
       process.exit(1);
     }
   } catch (error) {
-    debugLogger.error(getErrorMessage(error));
+    writeCliError(getErrorMessage(error));
     process.exit(1);
   }
 }

@@ -7,8 +7,7 @@
 // File for 'gemini mcp remove' command
 import type { CommandModule } from 'yargs';
 import { loadSettings, SettingScope } from '../../config/settings.js';
-import { debugLogger } from '@google/gemini-cli-core';
-import { exitCli } from '../utils.js';
+import { exitCli, writeCliOutput } from '../utils.js';
 
 async function removeMcpServer(
   name: string,
@@ -25,7 +24,7 @@ async function removeMcpServer(
   const mcpServers = existingSettings.mcpServers || {};
 
   if (!mcpServers[name]) {
-    debugLogger.log(`Server "${name}" not found in ${scope} settings.`);
+    writeCliOutput(`Server "${name}" not found in ${scope} settings.`);
     return;
   }
 
@@ -33,7 +32,7 @@ async function removeMcpServer(
 
   settings.setValue(settingsScope, 'mcpServers', mcpServers);
 
-  debugLogger.log(`Server "${name}" removed from ${scope} settings.`);
+  writeCliOutput(`Server "${name}" removed from ${scope} settings.`);
 }
 
 export const removeCommand: CommandModule = {

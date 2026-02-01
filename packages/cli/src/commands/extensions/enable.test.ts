@@ -13,7 +13,6 @@ import {
   afterEach,
   type Mock,
 } from 'vitest';
-import { format } from 'node:util';
 import { type Argv } from 'yargs';
 import { handleEnable, enableCommand } from './enable.js';
 import { ExtensionManager } from '../../config/extension-manager.js';
@@ -24,26 +23,11 @@ import {
 } from '../../config/settings.js';
 import { FatalConfigError } from '@google/gemini-cli-core';
 
-// Mock dependencies
-const emitConsoleLog = vi.hoisted(() => vi.fn());
-const debugLogger = vi.hoisted(() => ({
-  log: vi.fn((message, ...args) => {
-    emitConsoleLog('log', format(message, ...args));
-  }),
-  error: vi.fn((message, ...args) => {
-    emitConsoleLog('error', format(message, ...args));
-  }),
-}));
-
 vi.mock('@google/gemini-cli-core', async (importOriginal) => {
   const actual =
     await importOriginal<typeof import('@google/gemini-cli-core')>();
   return {
     ...actual,
-    coreEvents: {
-      emitConsoleLog,
-    },
-    debugLogger,
     getErrorMessage: vi.fn((error: { message: string }) => error.message),
     FatalConfigError: class extends Error {
       constructor(message: string) {
@@ -60,6 +44,21 @@ vi.mock('../../config/extensions/consent.js');
 vi.mock('../../config/extensions/extensionSettings.js');
 vi.mock('../utils.js', () => ({
   exitCli: vi.fn(),
+  writeCliOutput: vi.fn(),
+  writeCliError: vi.fn(),
+  writeCliWarning: vi.fn(),
+}));
+
+const mockEnablementInstance = vi.hoisted(() => ({
+  getDisplayState: vi.fn(),
+  enable: vi.fn(),
+  clearSessionDisable: vi.fn(),
+  autoEnableServers: vi.fn(),
+}));
+vi.mock('../../config/mcp/mcpServerEnablement.js', () => ({
+  McpServerEnablementManager: {
+    getInstance: () => mockEnablementInstance,
+  },
 }));
 
 describe('extensions enable command', () => {
@@ -75,6 +74,12 @@ describe('extensions enable command', () => {
       .fn()
       .mockResolvedValue(undefined);
     mockExtensionManager.prototype.enableExtension = vi.fn();
+    mockExtensionManager.prototype.getExtensions = vi.fn().mockReturnValue([]);
+    mockEnablementInstance.getDisplayState.mockReset();
+    mockEnablementInstance.enable.mockReset();
+    mockEnablementInstance.clearSessionDisable.mockReset();
+    mockEnablementInstance.autoEnableServers.mockReset();
+    mockEnablementInstance.autoEnableServers.mockResolvedValue([]);
   });
 
   afterEach(() => {
@@ -114,7 +119,8 @@ describe('extensions enable command', () => {
         expect(
           mockExtensionManager.prototype.enableExtension,
         ).toHaveBeenCalledWith(name, expectedScope);
-        expect(emitConsoleLog).toHaveBeenCalledWith('log', expectedLog);
+        const { writeCliOutput } = await import('../utils.js');
+        expect(writeCliOutput).toHaveBeenCalledWith(expectedLog);
         mockCwd.mockRestore();
       },
     );
@@ -132,6 +138,50 @@ describe('extensions enable command', () => {
       await expect(promise).rejects.toThrow(FatalConfigError);
       await expect(promise).rejects.toThrow('Enable failed');
 
+      mockCwd.mockRestore();
+    });
+
+    it('should auto-enable disabled MCP servers for the extension', async () => {
+      const mockCwd = vi.spyOn(process, 'cwd').mockReturnValue('/test/dir');
+      mockEnablementInstance.autoEnableServers.mockResolvedValue([
+        'test-server',
+      ]);
+      mockExtensionManager.prototype.getExtensions = vi
+        .fn()
+        .mockReturnValue([
+          { name: 'my-extension', mcpServers: { 'test-server': {} } },
+        ]);
+
+      await handleEnable({ name: 'my-extension' });
+
+      expect(mockEnablementInstance.autoEnableServers).toHaveBeenCalledWith([
+        'test-server',
+      ]);
+      const { writeCliOutput } = await import('../utils.js');
+      expect(writeCliOutput).toHaveBeenCalledWith(
+        expect.stringContaining("MCP server 'test-server' was disabled"),
+      );
+      mockCwd.mockRestore();
+    });
+
+    it('should not log when MCP servers are already enabled', async () => {
+      const mockCwd = vi.spyOn(process, 'cwd').mockReturnValue('/test/dir');
+      mockEnablementInstance.autoEnableServers.mockResolvedValue([]);
+      mockExtensionManager.prototype.getExtensions = vi
+        .fn()
+        .mockReturnValue([
+          { name: 'my-extension', mcpServers: { 'test-server': {} } },
+        ]);
+
+      await handleEnable({ name: 'my-extension' });
+
+      expect(mockEnablementInstance.autoEnableServers).toHaveBeenCalledWith([
+        'test-server',
+      ]);
+      const { writeCliOutput } = await import('../utils.js');
+      expect(writeCliOutput).not.toHaveBeenCalledWith(
+        expect.stringContaining("MCP server 'test-server' was disabled"),
+      );
       mockCwd.mockRestore();
     });
   });

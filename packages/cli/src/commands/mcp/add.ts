@@ -7,8 +7,13 @@
 // File for 'gemini mcp add' command
 import type { CommandModule } from 'yargs';
 import { loadSettings, SettingScope } from '../../config/settings.js';
-import { debugLogger, type MCPServerConfig } from '@google/gemini-cli-core';
-import { exitCli } from '../utils.js';
+import { type MCPServerConfig } from '@google/gemini-cli-core';
+import {
+  exitCli,
+  writeCliError,
+  writeCliOutput,
+  writeCliWarning,
+} from '../utils.js';
 
 async function addMcpServer(
   name: string,
@@ -42,7 +47,7 @@ async function addMcpServer(
   const inHome = settings.workspace.path === settings.user.path;
 
   if (scope === 'project' && inHome) {
-    debugLogger.error(
+    writeCliError(
       'Error: Please use --scope user to edit settings in the home directory.',
     );
     process.exit(1);
@@ -119,7 +124,7 @@ async function addMcpServer(
 
   const isExistingServer = !!mcpServers[name];
   if (isExistingServer) {
-    debugLogger.log(
+    writeCliOutput(
       `MCP server "${name}" is already configured within ${scope} settings.`,
     );
   }
@@ -128,10 +133,17 @@ async function addMcpServer(
 
   settings.setValue(settingsScope, 'mcpServers', mcpServers);
 
+  if (transport === 'stdio') {
+    writeCliWarning(
+      'Security Warning: Running MCP servers with stdio transport can expose inherited environment variables. ' +
+        'While the Gemini CLI redacts common API keys and secrets by default, you should only run servers from trusted sources.',
+    );
+  }
+
   if (isExistingServer) {
-    debugLogger.log(`MCP server "${name}" updated in ${scope} settings.`);
+    writeCliOutput(`MCP server "${name}" updated in ${scope} settings.`);
   } else {
-    debugLogger.log(
+    writeCliOutput(
       `MCP server "${name}" added to ${scope} settings. (${transport})`,
     );
   }

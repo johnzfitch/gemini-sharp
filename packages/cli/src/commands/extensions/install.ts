@@ -5,7 +5,6 @@
  */
 
 import type { CommandModule } from 'yargs';
-import { debugLogger } from '@google/gemini-cli-core';
 import { getErrorMessage } from '../../utils/errors.js';
 import {
   INSTALL_WARNING_MESSAGE,
@@ -17,7 +16,7 @@ import {
 } from '../../config/extension-manager.js';
 import { loadSettings } from '../../config/settings.js';
 import { promptForSetting } from '../../config/extensions/extensionSettings.js';
-import { exitCli } from '../utils.js';
+import { exitCli, writeCliError, writeCliOutput } from '../utils.js';
 
 interface InstallArgs {
   source: string;
@@ -40,8 +39,8 @@ export async function handleInstall(args: InstallArgs) {
       ? () => Promise.resolve(true)
       : requestConsentNonInteractive;
     if (args.consent) {
-      debugLogger.log('You have consented to the following:');
-      debugLogger.log(INSTALL_WARNING_MESSAGE);
+      writeCliOutput('You have consented to the following:');
+      writeCliOutput(INSTALL_WARNING_MESSAGE);
     }
 
     const workspaceDir = process.cwd();
@@ -54,11 +53,11 @@ export async function handleInstall(args: InstallArgs) {
     await extensionManager.loadExtensions();
     const extension =
       await extensionManager.installOrUpdateExtension(installMetadata);
-    debugLogger.log(
+    writeCliOutput(
       `Extension "${extension.name}" installed successfully and enabled.`,
     );
   } catch (error) {
-    debugLogger.error(getErrorMessage(error));
+    writeCliError(getErrorMessage(error));
     process.exit(1);
   }
 }

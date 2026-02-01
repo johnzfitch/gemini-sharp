@@ -14,12 +14,11 @@ import {
 import { checkForExtensionUpdate } from '../../config/extensions/github.js';
 import { getErrorMessage } from '../../utils/errors.js';
 import { ExtensionUpdateState } from '../../ui/state/extensions.js';
-import { debugLogger } from '@google/gemini-cli-core';
 import { ExtensionManager } from '../../config/extension-manager.js';
 import { requestConsentNonInteractive } from '../../config/extensions/consent.js';
 import { loadSettings } from '../../config/settings.js';
 import { promptForSetting } from '../../config/extensions/extensionSettings.js';
-import { exitCli } from '../utils.js';
+import { exitCli, writeCliError, writeCliOutput } from '../utils.js';
 
 interface UpdateArgs {
   name?: string;
@@ -46,11 +45,23 @@ export async function handleUpdate(args: UpdateArgs) {
         (extension) => extension.name === args.name,
       );
       if (!extension) {
-        debugLogger.log(`Extension "${args.name}" not found.`);
+        if (extensions.length === 0) {
+          writeCliError(
+            `Extension "${args.name}" not found.\n\nNo extensions installed.`,
+          );
+          return;
+        }
+
+        const installedExtensions = extensions
+          .map((extension) => `${extension.name} (${extension.version})`)
+          .join('\n');
+        writeCliError(
+          `Extension "${args.name}" not found.\n\nInstalled extensions:\n${installedExtensions}\n\nRun "gemini extensions list" for details.`,
+        );
         return;
       }
       if (!extension.installMetadata) {
-        debugLogger.log(
+        writeCliOutput(
           `Unable to install extension "${args.name}" due to missing install metadata`,
         );
         return;
@@ -60,10 +71,9 @@ export async function handleUpdate(args: UpdateArgs) {
         extensionManager,
       );
       if (updateState !== ExtensionUpdateState.UPDATE_AVAILABLE) {
-        debugLogger.log(`Extension "${args.name}" is already up to date.`);
+        writeCliOutput(`Extension "${args.name}" is already up to date.`);
         return;
       }
-      // TODO(chrstnb): we should list extensions if the requested extension is not installed.
       const updatedExtensionInfo = (await updateExtension(
         extension,
         extensionManager,
@@ -75,14 +85,14 @@ export async function handleUpdate(args: UpdateArgs) {
         updatedExtensionInfo.originalVersion !==
         updatedExtensionInfo.updatedVersion
       ) {
-        debugLogger.log(
+        writeCliOutput(
           `Extension "${args.name}" successfully updated: ${updatedExtensionInfo.originalVersion} → ${updatedExtensionInfo.updatedVersion}.`,
         );
       } else {
-        debugLogger.log(`Extension "${args.name}" is already up to date.`);
+        writeCliOutput(`Extension "${args.name}" is already up to date.`);
       }
     } catch (error) {
-      debugLogger.error(getErrorMessage(error));
+      writeCliError(getErrorMessage(error));
     }
   }
   if (args.all) {
@@ -109,12 +119,12 @@ export async function handleUpdate(args: UpdateArgs) {
         (info) => info.originalVersion !== info.updatedVersion,
       );
       if (updateInfos.length === 0) {
-        debugLogger.log('No extensions to update.');
+        writeCliOutput('No extensions to update.');
         return;
       }
-      debugLogger.log(updateInfos.map((info) => updateOutput(info)).join('\n'));
+      writeCliOutput(updateInfos.map((info) => updateOutput(info)).join('\n'));
     } catch (error) {
-      debugLogger.error(getErrorMessage(error));
+      writeCliError(getErrorMessage(error));
     }
   }
 }

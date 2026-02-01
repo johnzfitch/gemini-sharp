@@ -7,11 +7,10 @@
 import { type CommandModule } from 'yargs';
 import { loadSettings, SettingScope } from '../../config/settings.js';
 import { getErrorMessage } from '../../utils/errors.js';
-import { debugLogger } from '@google/gemini-cli-core';
 import { ExtensionManager } from '../../config/extension-manager.js';
 import { requestConsentNonInteractive } from '../../config/extensions/consent.js';
 import { promptForSetting } from '../../config/extensions/extensionSettings.js';
-import { exitCli } from '../utils.js';
+import { exitCli, writeCliError, writeCliOutput } from '../utils.js';
 
 interface DisableArgs {
   name: string;
@@ -37,11 +36,11 @@ export async function handleDisable(args: DisableArgs) {
     } else {
       await extensionManager.disableExtension(args.name, SettingScope.User);
     }
-    debugLogger.log(
+    writeCliOutput(
       `Extension "${args.name}" successfully disabled for scope "${args.scope}".`,
     );
   } catch (error) {
-    debugLogger.error(getErrorMessage(error));
+    writeCliError(getErrorMessage(error));
     process.exit(1);
   }
 }

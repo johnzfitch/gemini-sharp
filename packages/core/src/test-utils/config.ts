@@ -9,9 +9,14 @@ import { Config } from '../config/config.js';
 
 /**
  * Default parameters used for {@link FAKE_CONFIG}
+ *
+ * Note: enableCodeAssistTelemetry is set to true for tests to work properly.
+ * In production, it defaults to false for privacy-first behavior.
  */
 export const DEFAULT_CONFIG_PARAMETERS: ConfigParameters = {
   usageStatisticsEnabled: true,
+  enableCodeAssistTelemetry: true, // Enable for tests; production defaults to false
+  enableRemoteExperiments: true, // Enable for tests; production defaults to false
   debugMode: false,
   sessionId: 'test-session-id',
   proxy: undefined,

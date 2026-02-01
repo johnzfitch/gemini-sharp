@@ -13,7 +13,6 @@ import {
   afterEach,
   type Mock,
 } from 'vitest';
-import { format } from 'node:util';
 import { type Argv } from 'yargs';
 import { handleUninstall, uninstallCommand } from './uninstall.js';
 import { ExtensionManager } from '../../config/extension-manager.js';
@@ -44,29 +43,6 @@ vi.mock('../../config/extension-manager.js', async (importOriginal) => {
   };
 });
 
-// Mock dependencies
-const emitConsoleLog = vi.hoisted(() => vi.fn());
-const debugLogger = vi.hoisted(() => ({
-  log: vi.fn((message, ...args) => {
-    emitConsoleLog('log', format(message, ...args));
-  }),
-  error: vi.fn((message, ...args) => {
-    emitConsoleLog('error', format(message, ...args));
-  }),
-}));
-
-vi.mock('@google/gemini-cli-core', async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import('@google/gemini-cli-core')>();
-  return {
-    ...actual,
-    coreEvents: {
-      emitConsoleLog,
-    },
-    debugLogger,
-  };
-});
-
 vi.mock('../../config/settings.js');
 vi.mock('../../utils/errors.js');
 vi.mock('../../config/extensions/consent.js', () => ({
@@ -77,6 +53,9 @@ vi.mock('../../config/extensions/extensionSettings.js', () => ({
 }));
 vi.mock('../utils.js', () => ({
   exitCli: vi.fn(),
+  writeCliOutput: vi.fn(),
+  writeCliError: vi.fn(),
+  writeCliWarning: vi.fn(),
 }));
 
 describe('extensions uninstall command', () => {
@@ -113,8 +92,8 @@ describe('extensions uninstall command', () => {
         'my-extension',
         false,
       );
-      expect(emitConsoleLog).toHaveBeenCalledWith(
-        'log',
+      const { writeCliOutput } = await import('../utils.js');
+      expect(writeCliOutput).toHaveBeenCalledWith(
         'Extension "my-extension" successfully uninstalled.',
       );
       mockCwd.mockRestore();
@@ -130,16 +109,14 @@ describe('extensions uninstall command', () => {
       expect(mockUninstallExtension).toHaveBeenCalledWith('ext1', false);
       expect(mockUninstallExtension).toHaveBeenCalledWith('ext2', false);
       expect(mockUninstallExtension).toHaveBeenCalledWith('ext3', false);
-      expect(emitConsoleLog).toHaveBeenCalledWith(
-        'log',
+      const { writeCliOutput } = await import('../utils.js');
+      expect(writeCliOutput).toHaveBeenCalledWith(
         'Extension "ext1" successfully uninstalled.',
       );
-      expect(emitConsoleLog).toHaveBeenCalledWith(
-        'log',
+      expect(writeCliOutput).toHaveBeenCalledWith(
         'Extension "ext2" successfully uninstalled.',
       );
-      expect(emitConsoleLog).toHaveBeenCalledWith(
-        'log',
+      expect(writeCliOutput).toHaveBeenCalledWith(
         'Extension "ext3" successfully uninstalled.',
       );
       mockCwd.mockRestore();
@@ -165,16 +142,14 @@ describe('extensions uninstall command', () => {
       await handleUninstall({ names: ['ext1', 'ext2', 'ext3'] });
 
       expect(mockUninstallExtension).toHaveBeenCalledTimes(3);
-      expect(emitConsoleLog).toHaveBeenCalledWith(
-        'log',
+      const { writeCliError, writeCliOutput } = await import('../utils.js');
+      expect(writeCliOutput).toHaveBeenCalledWith(
         'Extension "ext1" successfully uninstalled.',
       );
-      expect(emitConsoleLog).toHaveBeenCalledWith(
-        'error',
+      expect(writeCliError).toHaveBeenCalledWith(
         'Failed to uninstall "ext2": Extension not found',
       );
-      expect(emitConsoleLog).toHaveBeenCalledWith(
-        'log',
+      expect(writeCliOutput).toHaveBeenCalledWith(
         'Extension "ext3" successfully uninstalled.',
       );
       expect(mockProcessExit).toHaveBeenCalledWith(1);
@@ -196,12 +171,11 @@ describe('extensions uninstall command', () => {
 
       await handleUninstall({ names: ['ext1', 'ext2'] });
 
-      expect(emitConsoleLog).toHaveBeenCalledWith(
-        'error',
+      const { writeCliError } = await import('../utils.js');
+      expect(writeCliError).toHaveBeenCalledWith(
         'Failed to uninstall "ext1": Extension not found',
       );
-      expect(emitConsoleLog).toHaveBeenCalledWith(
-        'error',
+      expect(writeCliError).toHaveBeenCalledWith(
         'Failed to uninstall "ext2": Extension not found',
       );
       expect(mockProcessExit).toHaveBeenCalledWith(1);
@@ -222,8 +196,8 @@ describe('extensions uninstall command', () => {
 
       await handleUninstall({ names: ['my-extension'] });
 
-      expect(emitConsoleLog).toHaveBeenCalledWith(
-        'error',
+      const { writeCliError } = await import('../utils.js');
+      expect(writeCliError).toHaveBeenCalledWith(
         'Initialization failed message',
       );
       expect(mockProcessExit).toHaveBeenCalledWith(1);
